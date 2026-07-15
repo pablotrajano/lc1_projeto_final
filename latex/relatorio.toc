@@ -1,0 +1,33 @@
+\babel@toc {portuguese}{}\relax 
+\contentsline {section}{Resumo}{2}{section*.2}%
+\contentsline {section}{\numberline {1}Introdução}{3}{section.1}%
+\contentsline {section}{\numberline {2}Desenvolvimento}{4}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Especificação da correção do Mergesort}{4}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Formalização no assistente Rocq}{4}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Função \texttt {merge}}{4}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}Funcionamento da função}{4}{subsubsection.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.2}Terminação por medida}{5}{subsubsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.4}Lemas auxiliares de ordenação}{5}{subsection.2.4}%
+\contentsline {subsubsection}{\numberline {2.4.1}Lema \texttt {le\kern .08em\vbox {\hrule width.35em height.6pt}\kern .08emall\kern .08em\vbox {\hrule width.35em height.6pt}\kern .08emsorted}}{5}{subsubsection.2.4.1}%
+\contentsline {subsubsection}{\numberline {2.4.2}Lema $\mathit {sorted\kern .08em\vbox {\hrule width.35em height.6pt}\kern .08emle\kern .08em\vbox {\hrule width.35em height.6pt}\kern .08emall}$}{5}{subsubsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.5}Correção da função \texttt {merge}}{6}{subsection.2.5}%
+\contentsline {subsubsection}{\numberline {2.5.1}Preservação da permutação}{6}{subsubsection.2.5.1}%
+\contentsline {subsubsection}{\numberline {2.5.2}Preservação da ordenação}{6}{subsubsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.6}Função \texttt {mergesort}}{7}{subsection.2.6}%
+\contentsline {subsubsection}{\numberline {2.6.1}Divisão da lista}{7}{subsubsection.2.6.1}%
+\contentsline {subsubsection}{\numberline {2.6.2}Chamadas recursivas}{7}{subsubsection.2.6.2}%
+\contentsline {subsubsection}{\numberline {2.6.3}Terminação por medida}{7}{subsubsection.2.6.3}%
+\contentsline {subsection}{\numberline {2.7}Teorema principal de correção}{7}{subsection.2.7}%
+\contentsline {subsubsection}{\numberline {2.7.1}Princípio de indução utilizado}{7}{subsubsection.2.7.1}%
+\contentsline {subsubsection}{\numberline {2.7.2}Casos base}{7}{subsubsection.2.7.2}%
+\contentsline {subsubsection}{\numberline {2.7.3}Prova da ordenação}{7}{subsubsection.2.7.3}%
+\contentsline {subsubsection}{\numberline {2.7.4}Prova da permutação}{8}{subsubsection.2.7.4}%
+\contentsline {subsubsection}{\numberline {2.7.5}Combinação das duas propriedades}{8}{subsubsection.2.7.5}%
+\contentsline {subsection}{\numberline {2.8}Processo de desenvolvimento e validação}{8}{subsection.2.8}%
+\contentsline {subsubsection}{\numberline {2.8.1}Decisões e adaptações}{8}{subsubsection.2.8.1}%
+\contentsline {subsubsection}{\numberline {2.8.2}Dificuldades encontradas}{8}{subsubsection.2.8.2}%
+\contentsline {subsubsection}{\numberline {2.8.3}Uso de Inteligência Artificial}{9}{subsubsection.2.8.3}%
+\contentsline {subsubsection}{\numberline {2.8.4}Validação e reprodutibilidade}{9}{subsubsection.2.8.4}%
+\contentsline {section}{\numberline {3}Conclusão}{9}{section.3}%
+\contentsline {section}{\numberline {A}Material complementar}{11}{appendix.A}%
+\contentsline {subsection}{\numberline {A.1}Repositório do projeto}{11}{subsection.A.1}%

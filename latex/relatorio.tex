@@ -1,34 +1,712 @@
-\documentclass{article}
+\documentclass[12pt, a4paper]{article}
 
+% --- Codificação e idioma ---
 \usepackage[utf8]{inputenc}
 \usepackage[portuguese]{babel}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+
+% --- Layout ---
 \usepackage{fullpage}
+\usepackage{geometry}
+\geometry{left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+
+% --- Cores e formatação ---
 \usepackage[usenames]{color}
 \usepackage[color]{coqdoc}
-\usepackage{url}
-\usepackage{makeidx,hyperref}
-\usepackage[all]{xy}
 \usepackage{soul,xcolor}
 
-\usepackage{mathpartir}
-\usepackage{tcolorbox}
+% --- Matemática ---
 \usepackage{amsmath,amssymb}
+\usepackage{mathpartir}
 
+% --- Links e referências ---
+% NOTA: url, makeidx e hyperref já são carregados pelo coqdoc.sty
+% Usamos \hypersetup para configurar as opções sem conflito
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+
+% --- Pacotes extras ---
+\usepackage[all]{xy}
+\usepackage{tcolorbox}
+\usepackage{listings}       % Para trechos de código Coq inline
+\usepackage{graphicx}       % Para imagens
+\usepackage{enumitem}        % Listas customizadas
+
+% --- Configuração do listings para Coq ---
+\lstdefinelanguage{Coq}{
+  keywords={Definition, Lemma, Theorem, Proof, Qed, Admitted, Function,
+            match, with, end, if, then, else, let, in, forall,
+            Require, Import, Inductive, Fixpoint, Section, End,
+            intros, induction, simpl, lia, auto, apply, rewrite,
+            destruct, split, unfold, constructor, assumption},
+  morecomment=[s]{(*}{*)},
+  morestring=[b]",
+  sensitive=true,
+}
+
+\lstset{
+  language=Coq,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{red},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!5},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=8pt,
+  captionpos=b,
+}
+
+% --- Comandos do professor (mantidos) ---
 \newcommand{\tto}{\twoheadrightarrow}
 \newcommand{\ott}{\twoheadleftarrow}
-
 \newcommand{\flavio}[1]{{\color{red}#1}}
 \newcommand{\cflavio}[2]{\st{#1}{\color{red} #2}}
 \newcommand{\rflavio}[1]{\st{#1}}
 \newcommand{\mtulio}[1]{{\color{blue}#1}}
 
-\title{A Formalização da correção do lgoritmo Mergesort}
-\author{Nome e matrícula}
-\date{\today}
+% ============================================================
+%                        DOCUMENTO
+% ============================================================
 
 \begin{document}
-\maketitle
-\input{merge_sort.v}
+
+% ============================================================
+% CAPA
+% ============================================================
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+
+  {\Large Universidade de Brasília}\\[0.3cm]
+  {\large Departamento de Ciência da Computação}\\[0.3cm]
+  {\large Lógica Computacional 1 --- 2026/1}\\[0.3cm]
+  {\large Professor: Flávio L. C. de Moura}
+
+  \vspace{3cm}
+
+  {\LARGE \textbf{Formalização da Correção do\\Algoritmo Mergesort}}
+
+  \vspace{3cm}
+
+  {\large Pablo Trajano Batista Silva --- 202017020}
+
+  \vfill
+
+  {\large Brasília, \today}
+\end{titlepage}
+
+% ============================================================
+% SUMÁRIO
+% ============================================================
+\tableofcontents
+\newpage
+
+% ============================================================
+% RESUMO
+% ============================================================
+\section*{Resumo}
+\addcontentsline{toc}{section}{Resumo}
+
+Este trabalho apresenta a formalização da correção do algoritmo de ordenação
+Mergesort utilizando o assistente de provas Rocq. A correção do algoritmo foi
+caracterizada por duas propriedades fundamentais: a lista resultante deve estar
+ordenada de forma crescente e deve ser uma permutação da lista de entrada,
+preservando todos os seus elementos e respectivas quantidades. Para alcançar esse
+resultado, foram formalizadas as funções \texttt{merge} e \texttt{mergesort}, bem
+como suas condições de terminação, estabelecidas por meio de medidas sobre o
+tamanho das listas. A demonstração foi organizada a partir de lemas auxiliares
+sobre ordenação, seguida pelas provas de que a função \texttt{merge} preserva tanto
+a ordenação quanto a permutação das listas recebidas. Por fim, empregou-se o princípio
+de indução gerado pela definição recursivado algoritmo para demonstrar o teorema principal,
+segundo o qual, para qualquer lista de números naturais, o resultado da aplicação do
+Mergesort é simultaneamente uma lista ordenada e uma permutação da entrada. A formalização
+evidencia como assistentes de provas podem ser utilizados para verificar, de maneira rigorosa,
+propriedades de algoritmos recursivos.
+
+\noindent\textbf{Palavras-chave:} Mergesort; verificação formal; Rocq; indução;
+ ordenação; permutação.
+
+\newpage
+
+% ============================================================
+% 1. INTRODUÇÃO
+% ============================================================
+\section{Introdução}
+
+Algoritmos de ordenação estão entre os procedimentos mais tradicionais da Ciência
+da Computação e são utilizados como parte de diversas aplicações que dependem da
+organização, pesquisa e processamento eficiente de dados. Entre esses algoritmos,
+o Mergesort se destaca por utilizar a estratégia de divisão e conquista: uma lista
+é dividida em partes menores, essas partes são ordenadas recursivamente e, em
+seguida, reunidas por meio de um processo de intercalação.
+
+Embora testes com diferentes entradas sejam úteis para identificar falhas em uma
+implementação, eles não são suficientes para demonstrar que um algoritmo produzirá
+o resultado esperado para todas as entradas possíveis. A verificação formal procura
+superar essa limitação por meio da construção de demonstrações matemáticas das
+propriedades desejadas.
+
+Neste trabalho, a correção do Mergesort é entendida a partir de duas condições
+complementares. A primeira estabelece que a lista produzida pelo algoritmo deve
+estar ordenada segundo a relação de menor ou igual. A segunda determina que a
+lista resultante deve ser uma permutação da lista original. Essa segunda condição
+é necessária para garantir que o algoritmo não apenas produza uma lista ordenada,
+mas também preserve todos os elementos da entrada, sem eliminar, acrescentar ou
+alterar suas quantidades.
+
+A formalização inicia-se pela função \texttt{merge}, responsável por intercalar
+duas listas ordenadas. Como sua recursão ocorre sobre um par de listas, sua
+terminação é justificada por uma medida correspondente à soma dos tamanhos das
+duas listas. Em seguida, são demonstrados lemas auxiliares que relacionam a
+ordenação de uma lista com a propriedade de um elemento ser menor ou igual a
+todos os seus componentes. Esses resultados são empregados nas provas de que
+\texttt{merge} preserva a ordenação e produz uma permutação da concatenação das
+listas recebidas.
+
+A função principal \texttt{mergesort} divide a lista de entrada em duas partes,
+ordena recursivamente cada uma delas e combina os resultados por meio de
+\texttt{merge}. Sua terminação é estabelecida mostrando que as partes geradas
+possuem tamanho estritamente menor que o da lista original. A demonstração do
+teorema principal utiliza indução funcional, acompanhando diretamente os casos e
+as chamadas recursivas da definição do algoritmo. Nos casos básicos, as listas
+vazia e unitária já satisfazem as propriedades desejadas. No caso recursivo, as
+hipóteses de indução garantem a correção das duas partes, enquanto os resultados
+previamente demonstrados para \texttt{merge} permitem concluir a correção da lista
+final.
+
+O objetivo geral deste trabalho é, portanto, demonstrar formalmente que, para
+qualquer lista de números naturais, o Mergesort retorna uma lista ordenada que
+contém exatamente os mesmos elementos da entrada. Além do resultado principal,
+o desenvolvimento busca apresentar de forma compreensível as estratégias de
+indução, os lemas auxiliares e as propriedades das bibliotecas utilizadas durante
+a formalização.
+
+O restante do relatório está organizado da seguinte maneira: a seção de
+desenvolvimento apresenta os conceitos utilizados, as definições das funções, as
+provas de terminação, os lemas auxiliares e a demonstração do teorema principal.
+Em seguida, são discutidas as decisões adotadas, as dificuldades encontradas e os
+procedimentos de validação do projeto. Por fim, a conclusão sintetiza os resultados
+alcançados, enquanto o apêndice reúne o link de acesso ao repositório do projeto.
+
+
+% ============================================================
+% 2. DESENVOLVIMENTO
+% ============================================================
+\section{Desenvolvimento}
+
+Nesta seção são apresentadas as definições e provas utilizadas na formalização
+da correção do Mergesort no assistente Rocq.
+
+% ============================================================
+% 2.1 Especificação da correção do Mergesort
+% ============================================================
+\subsection{Especificação da correção do Mergesort}
+
+A correção do Mergesort é definida por duas propriedades. A primeira exige que
+a lista resultante esteja ordenada de forma crescente. A segunda exige que a
+saída seja uma permutação da entrada, garantindo a preservação de todos os
+elementos e de suas quantidades. Essas propriedades são reunidas no seguinte
+teorema:
+
+\begin{quote}
+\textbf{Teorema} (Correção do Mergesort). Para toda lista $l$ de números
+naturais,
+\[
+  \mathit{Sorted}(\mathit{mergesort}(l))
+  \;\wedge\;
+  \mathit{Perm}(l,\; \mathit{mergesort}(l)).
+\]
+\end{quote}
+
+% ============================================================
+% 2.2 Formalização no assistente Rocq
+% ============================================================
+\subsection{Formalização no assistente Rocq}
+
+A formalização foi desenvolvida no Rocq utilizando listas de números naturais e
+módulos da biblioteca padrão para listas, aritmética, ordenação e permutação.
+O predicado $\mathit{Sorted}$ é definido indutivamente pelas seguintes regras:
+
+\begin{mathpar}
+\inferrule{ }{\mathit{Sorted}([])}
+\and
+\inferrule{\mathit{Sorted}(l) \\ x \leq h}{\mathit{Sorted}(x :: h :: l)}
+\end{mathpar}
+
+O predicado $\mathit{Perm}$ é definido indutivamente pelas regras:
+
+\begin{mathpar}
+\inferrule{ }{\mathit{Perm}([],[])}
+\and
+\inferrule{\mathit{Perm}(l,l')}{\mathit{Perm}(x::l,\;x::l')}
+\and
+\inferrule{ }{\mathit{Perm}(x::y::l,\;y::x::l)}
+\and
+\inferrule{\mathit{Perm}(l,l') \\ \mathit{Perm}(l',l'')}{\mathit{Perm}(l,l'')}
+\end{mathpar}
+
+As provas utilizam indução estrutural nos lemas sobre listas e indução funcional
+nas funções $\mathit{merge}$ e $\mathit{mergesort}$. Como essas funções não
+apresentam recursão estrutural direta, sua terminação foi estabelecida por
+medidas baseadas nos comprimentos das listas.
+
+% ============================================================
+% 2.3 Função merge
+% ============================================================
+\subsection{Função \texttt{merge}}
+
+\subsubsection{Funcionamento da função}
+
+A função $\mathit{merge}$ recebe duas listas ordenadas e produz uma única lista.
+Quando uma das listas está vazia, a outra é retornada. Caso ambas possuam
+elementos, suas cabeças são comparadas e o menor elemento é colocado no início
+do resultado. Formalmente:
+
+\[
+\mathit{merge}([],\, l_2) = l_2
+\]
+\[
+\mathit{merge}(l_1,\, []) = l_1
+\]
+\[
+\mathit{merge}(h_1 :: l_1,\; h_2 :: l_2) =
+\begin{cases}
+h_1 :: \mathit{merge}(l_1,\; h_2 :: l_2) & \text{se } h_1 \leq h_2 \\
+h_2 :: \mathit{merge}(h_1 :: l_1,\; l_2) & \text{se } h_1 > h_2
+\end{cases}
+\]
+
+\subsubsection{Terminação por medida}
+
+A recursão de $\mathit{merge}$ não ocorre diretamente sobre uma única lista,
+pois em cada chamada apenas uma das listas do par diminui. Por isso, foi
+utilizada como medida de terminação a função $\mathit{len}$, definida por:
+
+\[
+  \mathit{len}(l_1, l_2) := |l_1| + |l_2|.
+\]
+
+Com essa medida, cada chamada recursiva reduz o valor em exatamente~1,
+garantindo a terminação.
+
+% ============================================================
+% 2.4 Lemas auxiliares de ordenação
+% ============================================================
+\subsection{Lemas auxiliares de ordenação}
+
+Foi definida a propriedade $\mathit{le\_all}$, que afirma que um número é
+menor ou igual a todos os elementos de uma lista:
+
+\[
+  \mathit{le\_all}(x, l) \mathrel{:=} \forall y \in l,\; x \leq y.
+\]
+
+Essa propriedade é utilizada nos dois lemas auxiliares seguintes.
+
+\subsubsection{Lema \texttt{le\_all\_sorted}}
+
+O lema $\mathit{le\_all\_sorted}$ afirma que, se uma lista está ordenada e um
+elementó é menor ou igual a todos os seus componentes, então a inclusão desse
+elementó no início preserva a ordenação:
+
+\begin{mathpar}
+\inferrule{\mathit{Sorted}(l) \\ \forall y \in l,\; x \leq y}{\mathit{Sorted}(x :: l)}
+\end{mathpar}
+
+A prova distingue os casos de lista vazia e não vazia. No caso $l = h :: t$,
+a hipótese $\forall y \in l,\; x \leq y$ aplicada a $h$ fornece $x \leq h$,
+o que basta para construir $\mathit{Sorted}(x :: h :: t)$:
+
+\begin{mathpar}
+\inferrule*[Right=\text{cons}]{
+  \inferrule*[Left=\text{HdRel}]{
+    \forall y \in h{::}t,\; x \leq y \quad h \in h{::}t
+  }{x \leq h}
+  \quad
+  \mathit{Sorted}(h{::}t)
+}{\mathit{Sorted}(x :: h :: t)}
+\end{mathpar}
+
+\subsubsection{Lema $\mathit{sorted\_le\_all}$}
+
+O lema $\mathit{sorted\_le\_all}$ demonstra a propriedade inversa: se uma
+lista iniciada por $x$ está ordenada, então $x$ é menor ou igual a todos os
+elementos posteriores:
+
+\begin{mathpar}
+\inferrule{\mathit{Sorted}(x :: l)}{\forall y \in l,\; x \leq y}
+\end{mathpar}
+
+A prova é por indução estrutural sobre $l$. No caso $l = h :: t$,
+a definição de $\mathit{Sorted}$ fornece $x \leq h$. Para $y \in t$,
+a hipótese de indução e a transitividade produzem:
+
+\begin{mathpar}
+\inferrule*{
+  x \leq h \quad
+  \inferrule*{\mathit{Sorted}(h{::}t) \quad y \in t}{h \leq y}
+}{x \leq y}
+\end{mathpar}
+
+% ============================================================
+% 2.5 Correção da função merge
+% ============================================================
+\subsection{Correção da função \texttt{merge}}
+
+A correção da função de intercalação foi dividida em duas propriedades:
+preservação dos elementos e preservação da ordenação.
+
+\subsubsection{Preservação da permutação}
+
+O lema $\mathit{merge\_permuta}$ estabelece que o resultado de $\mathit{merge}$
+é uma permutação da concatenação das listas recebidas:
+
+\begin{quote}
+\textbf{Lema} (merge\_permuta). $\forall l_1, l_2 \in \mathit{list}(\mathbb{N}),$
+$\mathit{Perm}(l_1 \cdot l_2,\; \mathit{merge}(l_1, l_2)).$
+\end{quote}
+
+A prova é por indução funcional sobre a definição de $\mathit{merge}$.
+Os quatro casos produzem as seguintes derivações:
+
+\textbf{Caso $l_1 = []$:}
+\begin{mathpar}
+\inferrule{ }{\mathit{Perm}([] \cdot l_2,\; l_2)}
+\end{mathpar}
+
+\textbf{Caso $h_1 \leq h_2$:}
+\begin{mathpar}
+\inferrule{
+  \mathrm{HI}:\;\mathit{Perm}(l_1 \cdot h_2{::}l_2,\; \mathit{merge}(l_1, h_2{::}l_2))
+}{
+  \mathit{Perm}(h_1{::}l_1 \cdot h_2{::}l_2,\; h_1{::}\mathit{merge}(l_1, h_2{::}l_2))
+}
+\end{mathpar}
+
+\textbf{Caso $h_1 > h_2$:}
+\begin{mathpar}
+\inferrule{
+  \mathit{Perm}((h_1{::}l_1) \cdot h_2{::}l_2,\; h_2{::}(h_1{::}l_1) \cdot l_2)
+  \quad
+  \inferrule{
+    \mathrm{HI}:\;\mathit{Perm}((h_1{::}l_1) \cdot l_2,\; \mathit{merge}(h_1{::}l_1, l_2))
+  }{
+    \mathit{Perm}(h_2{::}(h_1{::}l_1){\cdot}l_2,\; h_2{::}\mathit{merge}(h_1{::}l_1,l_2))
+  }
+}{
+  \mathit{Perm}(h_1{::}l_1 \cdot h_2{::}l_2,\; h_2{::}\mathit{merge}(h_1{::}l_1, l_2))
+}
+\end{mathpar}
+
+No caso $h_1 > h_2$, a premissa da esquerda é obtida pelo lema de comutação de
+permutação $\mathit{Perm\_middle}$, aplicado na direção inversa.
+
+\subsubsection{Preservação da ordenação}
+
+O lema $\mathit{merge\_correto}$ afirma que a intercalação de duas listas
+ordenadas também está ordenada:
+
+\begin{quote}
+\textbf{Lema} (merge\_correto). $\forall l_1, l_2 \in \mathit{list}(\mathbb{N}),$
+$\mathit{Sorted}(l_1) \land \mathit{Sorted}(l_2) \implies \mathit{Sorted}(\mathit{merge}(l_1, l_2)).$
+\end{quote}
+
+No caso $h_1 \leq h_2$, o resultado é $h_1 :: \mathit{merge}(l_1, h_2{::}l_2)$.
+O argumento principal para inserir $h_1$ na cabeça é:
+
+\begin{mathpar}
+\inferrule*[Right=\textsc{le-all-sorted}]{
+  \mathrm{HI} \quad
+  \inferrule*[Left={$\forall y$}]{
+    \inferrule*{y \in \mathit{merge}(l_1, h_2{::}l_2)}{y \in l_1 \cdot h_2{::}l_2}
+  }{
+    h_1 \leq y
+  }
+}{
+  \mathit{Sorted}(h_1 :: \mathit{merge}(l_1, h_2{::}l_2))
+}
+\end{mathpar}
+
+A conversão $y \in \mathit{merge}(\ldots) \Rightarrow y \in l_1 \cdot h_2{::}l_2$
+usa $\mathit{merge\_permuta}$. A prova de $h_1 \leq y$ distingue três subcasos:
+\begin{itemize}
+  \item $y \in l_1$: pela ordenação de $h_1{::}l_1$ e $\mathit{sorted\_le\_all}$;
+  \item $y = h_2$: imediato, pois $h_1 \leq h_2$;
+  \item $y \in l_2$: $h_1 \leq h_2 \leq y$ por transitividade.
+\end{itemize}
+
+% ============================================================
+% 2.6 Função mergesort
+% ============================================================
+\subsection{Função \texttt{mergesort}}
+
+\subsubsection{Divisão da lista}
+
+Nos casos vazio e unitário, a lista já está ordenada. Quando há pelo menos
+dois elementos, a lista é dividida ao meio. Formalmente:
+
+\[
+\mathit{mergesort}([]) = []
+\]
+\[
+\mathit{mergesort}([h]) = [h]
+\]
+\[
+\mathit{mergesort}(l) = \mathit{merge}\bigl(\mathit{mergesort}(l_1),\;
+  \mathit{mergesort}(l_2)\bigr), \quad |l| \geq 2
+\]
+
+onde $l_1 = \mathit{firstn}(\lfloor |l|/2 \rfloor,\, l)$ e
+$l_2 = \mathit{skipn}(\lfloor |l|/2 \rfloor,\, l)$.
+
+\subsubsection{Chamadas recursivas}
+
+O algoritmo aplica \texttt{mergesort} separadamente às duas partes obtidas.
+Após a ordenação recursiva, os resultados são reunidos pela função
+\texttt{merge}. Dessa forma, o algoritmo segue a estratégia de divisão e
+conquista.
+
+\subsubsection{Terminação por medida}
+
+A medida de terminação de \texttt{mergesort} é o comprimento da lista de
+entrada. No caso recursivo, deve-se demonstrar que as listas produzidas por
+\texttt{firstn} e \texttt{skipn} possuem comprimento estritamente menor que
+o original. Essa demonstração utiliza propriedades dessas operações, da divisão
+por dois e a tática \texttt{lia} para concluir as desigualdades necessárias.
+
+% ============================================================
+% 2.7 Teorema principal de correção
+% ============================================================
+\subsection{Teorema principal de correção}
+
+\subsubsection{Princípio de indução utilizado}
+
+A prova acompanha o princípio de indução gerado pelo comando
+\texttt{Function} para \texttt{mergesort}. Esse princípio cria um caso para
+cada forma da definição e fornece, no caso recursivo, uma hipótese de indução
+para cada uma das duas partes da lista.
+
+\subsubsection{Casos base}
+
+Para a lista vazia, a ordenação é imediata e a permutação decorre da regra para
+listas vazias. Para uma lista unitária, a ordenação também é imediata e a lista
+é uma permutação de si mesma.
+
+\subsubsection{Prova da ordenação}
+
+No caso recursivo, cada hipótese de indução contém a ordenação de uma das
+metades após a aplicação do Mergesort. Aplicando o lema
+\texttt{merge\_correto} a essas duas propriedades, conclui-se que a
+intercalação final também está ordenada.
+
+\subsubsection{Prova da permutação}
+
+A propriedade \texttt{firstn\_skipn} permite reconstruir a lista original como
+a concatenação das duas partes. As hipóteses de indução mostram que cada parte
+é permutação de sua versão ordenada, e \texttt{Permutation\_app} reúne essas
+duas permutações. Por fim, \texttt{merge\_permuta} demonstra que a concatenação
+das partes ordenadas é uma permutação do resultado de \texttt{merge}.
+
+\subsubsection{Combinação das duas propriedades}
+
+O objetivo é uma conjunção separada em duas partes. A prova de ordenação
+e a cadeia de permutações estabelecem integralmente a correção do Mergesort.
+No caso recursivo, a derivação completa é:
+
+\begin{mathpar}
+\inferrule*[Right={$\wedge$-intro}]{
+  \inferrule*[Left=\textsc{merge-correto}]{
+    \mathit{Sorted}(\mathit{ms}(l_1)) \quad \mathit{Sorted}(\mathit{ms}(l_2))
+  }{
+    \mathit{Sorted}(\mathit{merge}(\mathit{ms}(l_1),\mathit{ms}(l_2)))
+  }
+  \\
+  \inferrule*[Right={\textsc{trans}$^2$}]{
+    \mathit{Perm}(l,\,l_1{\cdot}l_2) \\
+    \mathit{Perm}(l_1{\cdot}l_2,\,\mathit{ms}(l_1){\cdot}\mathit{ms}(l_2)) \\
+    \mathit{Perm}(\mathit{ms}(l_1){\cdot}\mathit{ms}(l_2),\,\mathit{merge}(\ldots))
+  }{
+    \mathit{Perm}(l,\,\mathit{merge}(\mathit{ms}(l_1),\mathit{ms}(l_2)))
+  }
+}{
+  \mathit{Sorted}(\mathit{mergesort}(l)) \;\wedge\; \mathit{Perm}(l,\,\mathit{mergesort}(l))
+}
+\end{mathpar}
+
+onde $l_1 \cdot l_2 = l$ decorre de $\mathit{firstn\_skipn}$, a segunda
+permutação usa as hipóteses de indução via $\mathit{Perm\_app}$, e a
+terceira é dada por $\mathit{merge\_permuta}$.
+
+% ============================================================
+% 2.8 Processo de desenvolvimento e validação
+% ============================================================
+\subsection{Processo de desenvolvimento e validação}
+
+\subsubsection{Decisões e adaptações}
+
+As definições principais fornecidas no projeto foram mantidas. Nas propriedades
+de \texttt{merge}, os enunciados foram inicialmente generalizados para um par
+de listas, utilizando a tática \texttt{enough}. Essa adaptação tornou os
+objetivos compatíveis com o argumento utilizado pela função e com o princípio
+de indução gerado pelo Rocq.
+
+Uma decisão importante durante o desenvolvimento foi refatorar os scripts de prova originais,
+que utilizavam táticas encadeadas de forma concisa, para uma versão totalmente expandida.
+Essa abordagem passo a passo melhorou significativamente a legibilidade e permitiu rastrear
+a lógica de indução com clareza. Por conta disso, o repositório foi organizado com
+três versões do código: \texttt{merge\_sort\_old.v} (código original não expandido),
+\texttt{merge\_sort.v} (código final com táticas expandidas) e \texttt{merge\_sort\_commented.v}
+(versão acompanhada de blocos explicativos textuais detalhando os raciocínios das táticas de cada prova). Além disso, o repositório contém documentação textual adicional mapeando a estrutura das demonstrações.
+
+\subsubsection{Dificuldades encontradas}
+
+As principais dificuldades envolveram a escolha das hipóteses de indução
+adequadas às chamadas recursivas, a manipulação de funções que recebem pares
+de listas e a orientação correta das permutações. Na prova de ordenação de
+\texttt{merge}, também foi necessário relacionar os elementos do resultado
+com as listas de entrada antes de aplicar as propriedades de ordenação.
+
+Além disso, o processo de formalização e documentação apresentou os seguintes obstáculos:
+\begin{itemize}
+    \item A dificuldade de associar e traduzir a sintaxe pragmática do Rocq para as regras teóricas de indução matemática;
+    \item Episódios em que a Inteligência Artificial gerou sugestões incorretas ou incompletas (``alucinações''), exigindo correção e guia manual minucioso;
+    \item O desafio técnico de realizar a formatação correta do relatório utilizando o LaTeX;
+    \item A conversão e reescrita do código fonte para a linguagem matemática estrita, especialmente no desenho das árvores de dedução natural.
+\end{itemize}
+
+\subsubsection{Uso de Inteligência Artificial}
+
+A ferramenta ChatGPT foi utilizada como apoio na
+interpretação de mensagens do Rocq e na avaliação de possíveis estratégias de
+prova. As sugestões recebidas foram testadas individualmente no assistente de
+provas e ajustadas quando não correspondiam aos objetivos ou às hipóteses
+produzidas pelo sistema.
+
+Assim, a Inteligência Artificial foi empregada como ferramenta auxiliar, não
+como substituta da verificação formal. A validade dos resultados depende da
+compilação das provas pelo núcleo do Rocq.
+
+\subsubsection{Validação e reprodutibilidade}
+
+O projeto foi desenvolvido e validado no Rocq 9.1.1. As provas podem ser
+verificadas por meio do comando \texttt{make coq}, enquanto o relatório pode
+ser gerado com \texttt{make doc}. A versão final do arquivo de provas não
+contém ocorrências de \texttt{Admitted}, de modo que todos os resultados
+utilizados pelo teorema principal foram formalmente demonstrados.
+
+% ============================================================
+% 3. CONCLUSÃO
+% ============================================================
+\section{Conclusão}
+
+Este trabalho apresentou a formalização da correção do algoritmo Mergesort no
+assistente de provas Rocq. A correção foi estabelecida por meio de duas
+propriedades complementares: a lista produzida pelo algoritmo está ordenada e
+é uma permutação da lista original, preservando todos os seus elementos e suas
+respectivas quantidades.
+
+Para alcançar esse resultado, foram demonstradas inicialmente propriedades
+auxiliares sobre listas ordenadas. Em seguida, provou-se que a função
+\texttt{merge} preserva os elementos das listas recebidas e mantém a ordenação
+quando suas entradas já estão ordenadas. Essas propriedades foram utilizadas
+na demonstração do teorema \texttt{mergesort\_correto}, acompanhando as duas
+chamadas recursivas realizadas sobre as partes da lista.
+
+A formalização também exigiu a demonstração da terminação das funções
+\texttt{merge} e \texttt{mergesort}, realizada por meio de medidas baseadas
+nos comprimentos das listas. Todas as provas foram concluídas sem o uso de
+\texttt{Admitted}, permitindo que o Rocq verificasse integralmente os
+resultados apresentados.
+
+O desenvolvimento possibilitou compreender com maior profundidade a relação
+entre recursão, indução e correção de algoritmos. Diferentemente da realização
+de testes sobre um conjunto limitado de entradas, a verificação formal permite
+estabelecer que as propriedades demonstradas são válidas para qualquer lista
+de números naturais. Dessa forma, o projeto evidencia a importância dos
+assistentes de provas na construção de argumentos rigorosos sobre o
+comportamento de programas.
+
+% ============================================================
+% REFERÊNCIAS
+% ============================================================
+\newpage
+\begin{thebibliography}{99}
+
+\bibitem{projeto}
+  MOURA, Flávio L. C. de.
+  \textit{Projeto de Lógica Computacional 1}.
+  Universidade de Brasília, 2026.
+
+\bibitem{inducao}
+  MOURA, Flávio L. C. de.
+  \textit{Indução}.
+  Material da disciplina Lógica Computacional 1,
+  Universidade de Brasília, 2026.
+
+\bibitem{rocq}
+  THE ROCQ PROVER.
+  \textit{The Rocq Prover}.
+  Disponível em:
+  \url{https://rocq-prover.org/}.
+  Acesso em: 14 jul. 2026.
+
+\bibitem{functional_induction}
+  THE ROCQ PROVER.
+  \textit{Functional induction --- The Rocq Prover 9.1.0 documentation}.
+  Disponível em:
+  \url{https://rocq-prover.org/doc/V9.1.0/refman/using/libraries/funind.html}.
+  Acesso em: 14 jul. 2026.
+
+\bibitem{vfa_merge}
+  APPEL, Andrew W.
+  \textit{Merge Sort, With Specification and Proof of Correctness}.
+  In: \textit{Verified Functional Algorithms --- Software Foundations}.
+  Disponível em:
+  \url{https://coq.vercel.app/ext/sf/vfa/full/Merge.html}.
+  Acesso em: 14 jul. 2026.
+
+\bibitem{mergesort_repo}
+  MOURA, Flávio L. C. de.
+  \textit{Merge Sort: repositório-base do projeto}.
+  Disponível em:
+  \url{https://github.com/flaviodemoura/merge_sort}.
+  Acesso em: 14 jul. 2026.
+
+\end{thebibliography}
+
+% ============================================================
+% APÊNDICE A — MATERIAL COMPLEMENTAR
+% ============================================================
+\newpage
+\appendix
+\section{Material complementar}
+
+Nesta seção são disponibilizados os materiais complementares relacionados à
+formalização, incluindo o repositório com o arquivo completo de provas e a documentação textual que explica os raciocínios das táticas.
+
+\subsection{Repositório do projeto}
+
+O código-fonte, as provas formais e os arquivos necessários para gerar o
+relatório estão disponíveis no seguinte repositório:
+
+\begin{center}
+  \url{https://github.com/pablotrajano/lc1_projeto_final}
+\end{center}
+
+Para verificar as provas, deve-se executar o seguinte comando no diretório
+principal do projeto:
+
+\begin{center}
+  \texttt{make coq}
+\end{center}
+
+Para gerar o relatório em formato PDF, utiliza-se:
+
+\begin{center}
+  \texttt{make doc}
+\end{center}
+
 \end{document}

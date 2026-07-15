@@ -1,0 +1,65 @@
+\begin{coqdoccode}
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Definition} \coqdocvar{len} (\coqdocvar{p}:\coqdocvar{list} \coqdocvar{nat} \ensuremath{\times} \coqdocvar{list} \coqdocvar{nat}) := \coqdocvar{length} (\coqdocvar{fst} \coqdocvar{p}) + \coqdocvar{length} (\coqdocvar{snd} \coqdocvar{p}).\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Function} \coqdocvar{merge} (\coqdocvar{p}: \coqdocvar{list} \coqdocvar{nat} \ensuremath{\times} \coqdocvar{list} \coqdocvar{nat}) \{\coqdockw{measure} \coqdocvar{len} \coqdocvar{p}\}:=\coqdoceol
+\coqdocindent{1.00em}
+\coqdockw{match} \coqdocvar{p} \coqdockw{with}\coqdoceol
+\coqdocindent{1.00em}
+\ensuremath{|} ([], \coqdocvar{l2}) \ensuremath{\Rightarrow} \coqdocvar{l2}\coqdoceol
+\coqdocindent{1.00em}
+\ensuremath{|} (\coqdocvar{l1}, []) \ensuremath{\Rightarrow} \coqdocvar{l1}\coqdoceol
+\coqdocindent{1.00em}
+\ensuremath{|} (\coqdocvar{h1}::\coqdocvar{l1}, \coqdocvar{h2}::\coqdocvar{l2}) \ensuremath{\Rightarrow}\coqdoceol
+\coqdocindent{3.00em}
+\coqdockw{if} \coqdocvar{h1} <=? \coqdocvar{h2}\coqdoceol
+\coqdocindent{3.00em}
+\coqdockw{then} \coqdocvar{h1}::(\coqdocvar{merge} (\coqdocvar{l1},\coqdocvar{h2}::\coqdocvar{l2}))\coqdoceol
+\coqdocindent{3.00em}
+\coqdockw{else} \coqdocvar{h2}::(\coqdocvar{merge} (\coqdocvar{h1}::\coqdocvar{l1},\coqdocvar{l2}))\coqdoceol
+\coqdocindent{1.00em}
+\coqdockw{end}.\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Definition} \coqdocvar{le\_all} \coqdocvar{x} \coqdocvar{l} := \coqdockw{\ensuremath{\forall}} \coqdocvar{y}, \coqdocvar{In} \coqdocvar{y} \coqdocvar{l} \ensuremath{\rightarrow} \coqdocvar{x} \ensuremath{\le} \coqdocvar{y}.\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Lemma} \coqdocvar{le\_all\_sorted}: \coqdockw{\ensuremath{\forall}} \coqdocvar{l} \coqdocvar{x}, \coqdocvar{Sorted} \coqdocvar{le} \coqdocvar{l} \ensuremath{\rightarrow} \coqdocvar{le\_all} \coqdocvar{x} \coqdocvar{l} \ensuremath{\rightarrow} \coqdocvar{Sorted} \coqdocvar{le} (\coqdocvar{x} :: \coqdocvar{l}).\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Lemma} \coqdocvar{sorted\_le\_all}: \coqdockw{\ensuremath{\forall}} \coqdocvar{l} \coqdocvar{x}, \coqdocvar{Sorted} \coqdocvar{le} (\coqdocvar{x} :: \coqdocvar{l}) \ensuremath{\rightarrow} \coqdocvar{le\_all} \coqdocvar{x} \coqdocvar{l}.\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Lemma} \coqdocvar{merge\_permuta}: \coqdockw{\ensuremath{\forall}} (\coqdocvar{l1} \coqdocvar{l2}: \coqdocvar{list} \coqdocvar{nat}), \coqdocvar{Permutation} (\coqdocvar{l1} ++ \coqdocvar{l2}) (\coqdocvar{merge}(\coqdocvar{l1},\coqdocvar{l2})).\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Lemma} \coqdocvar{merge\_correto}: \coqdockw{\ensuremath{\forall}} \coqdocvar{l1} \coqdocvar{l2}, \coqdocvar{Sorted} \coqdocvar{le} \coqdocvar{l1} \ensuremath{\rightarrow} \coqdocvar{Sorted} \coqdocvar{le} \coqdocvar{l2} \ensuremath{\rightarrow} \coqdocvar{Sorted} \coqdocvar{le} (\coqdocvar{merge} (\coqdocvar{l1},\coqdocvar{l2})).\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Function} \coqdocvar{mergesort} (\coqdocvar{l}: \coqdocvar{list} \coqdocvar{nat}) \{\coqdockw{measure} \coqdocvar{length} \coqdocvar{l}\} :=\coqdoceol
+\coqdocindent{1.00em}
+\coqdockw{match} \coqdocvar{l} \coqdockw{with}\coqdoceol
+\coqdocindent{1.00em}
+\ensuremath{|} [] \ensuremath{\Rightarrow} []\coqdoceol
+\coqdocindent{1.00em}
+\ensuremath{|} [\coqdocvar{h}] \ensuremath{\Rightarrow} [\coqdocvar{h}]\coqdoceol
+\coqdocindent{1.00em}
+\ensuremath{|} \coqdocvar{h1}::\coqdocvar{h2}::\coqdocvar{l'} \ensuremath{\Rightarrow}\coqdoceol
+\coqdocnoindent
+\coqdoceol
+\coqdocindent{3.00em}
+\coqdockw{let} \coqdocvar{l1\_half} := \coqdocvar{Nat.div2} (\coqdocvar{length} \coqdocvar{l}) \coqdoctac{in}\coqdoceol
+\coqdocindent{3.00em}
+\coqdockw{let} \coqdocvar{l1} := \coqdocvar{firstn} \coqdocvar{l1\_half} \coqdocvar{l} \coqdoctac{in}\coqdoceol
+\coqdocindent{3.00em}
+\coqdockw{let} \coqdocvar{l2} := \coqdocvar{skipn} \coqdocvar{l1\_half} \coqdocvar{l} \coqdoctac{in}\coqdoceol
+\coqdocindent{3.00em}
+\coqdocvar{merge}(\coqdocvar{mergesort} \coqdocvar{l1} , \coqdocvar{mergesort} \coqdocvar{l2})\coqdoceol
+\coqdocindent{1.00em}
+\coqdockw{end}.\coqdoceol
+\coqdocemptyline
+\coqdocnoindent
+\coqdockw{Theorem} \coqdocvar{mergesort\_correto}: \coqdockw{\ensuremath{\forall}} \coqdocvar{l}, \coqdocvar{Sorted} \coqdocvar{le} (\coqdocvar{mergesort} \coqdocvar{l}) \ensuremath{\land} \coqdocvar{Permutation} \coqdocvar{l} (\coqdocvar{mergesort} \coqdocvar{l}).\coqdoceol
+\end{coqdoccode}
